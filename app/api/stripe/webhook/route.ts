@@ -9,6 +9,7 @@ import {
   markPurchaseUnpaidState,
 } from '@/lib/purchases'
 import { getStripe } from '@/lib/stripe'
+import { sendPurchaseEmail } from '@/lib/purchase-email'
 
 export const runtime = 'nodejs'
 
@@ -36,7 +37,10 @@ export async function POST(request: Request) {
       case 'checkout.session.completed':
       case 'checkout.session.async_payment_succeeded': {
         const session = event.data.object as Stripe.Checkout.Session
-        if (session.payment_status === 'paid') await markPurchasePaid(session)
+        if (session.payment_status === 'paid' && await markPurchasePaid(session)) {
+          // Throws on failure so this handler returns 500 and Stripe retries the event.
+          await sendPurchaseEmail(session.metadata!.purchase_id!)
+        }
         break
       }
       case 'checkout.session.async_payment_failed': {

@@ -66,7 +66,7 @@ export default async function PurchaseSuccessPage({ searchParams }: SuccessPageP
             <p className="eyebrow">PAYMENT CONFIRMED</p>
             <h1>Your next step is ready.</h1>
             <p className="confirmation-copy">
-              You&apos;re in. Save the workbook somewhere safe, then follow the steps below to turn it into something you can share with the world.
+              You&apos;re in. We&apos;re also emailing a copy to the address you used at checkout. Save the workbook somewhere safe, then follow the steps below to turn it into something you can share with the world.
             </p>
             <AutoDownload
               href={`/api/pdf-download?session_id=${encodeURIComponent(sessionId!)}`}
