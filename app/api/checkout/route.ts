@@ -8,6 +8,7 @@ import {
 } from '@/lib/purchases'
 import { getStripe } from '@/lib/stripe'
 
+
 export const runtime = 'nodejs'
 
 export async function POST(request: Request) {
@@ -28,9 +29,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const origin = process.env.VERCEL_URL
-      ? `https://${process.env.VERCEL_URL}`
-      : new URL(request.url).origin
+    const origin = new URL(request.url).origin
     const purchase = await createOrGetPurchase(idempotencyKey)
 
     if (purchase.payment_status === 'refunded') {
