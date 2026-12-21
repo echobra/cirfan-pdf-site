@@ -1,13 +1,11 @@
+// next.config.mjs
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   typescript: {
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: false,
   },
   images: {
     unoptimized: true,
-  },
-  outputFileTracingIncludes: {
-    '/api/pdf-download': ['./ai-pdf-business-kit.pdf'],
   },
   async headers() {
     return [

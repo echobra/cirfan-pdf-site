@@ -1,7 +1,9 @@
+// app/purchase/page.tsx
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowLeft, Check, LockKeyhole, ShieldCheck } from 'lucide-react'
 import { PurchaseButton } from '@/components/purchase-button'
+import { getDownloadPolicy } from '@/lib/downloads'
 import { PDF_PRODUCT } from '@/lib/products'
 
 export const metadata: Metadata = {
@@ -22,6 +24,7 @@ const contents = [
 
 export default async function PurchasePage({ searchParams }: PurchasePageProps) {
   const { cancelled } = await searchParams
+  const { windowDays, limit } = getDownloadPolicy()
 
   return (
     <main className="purchase-page">
@@ -73,7 +76,9 @@ export default async function PurchasePage({ searchParams }: PurchasePageProps) 
               <span>Secure payment processed by Stripe. Your card details never touch this site.</span>
             </div>
             <p className="purchase-disclaimer">
-              This is a digital PDF download. No income or business results are promised or implied.
+              This is a digital PDF download. Your download link stays active for {windowDays} days
+              and up to {limit} downloads after payment, so save your copy. No income or business
+              results are promised or implied.
             </p>
           </aside>
         </div>

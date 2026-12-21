@@ -1,6 +1,9 @@
+// app/api/stripe/webhook/route.ts
 import Stripe from 'stripe'
 import { NextResponse } from 'next/server'
 import {
+  markDisputeWon,
+  markPurchaseDisputed,
   markPurchasePaid,
   markPurchaseRefunded,
   markPurchaseUnpaidState,
@@ -58,6 +61,22 @@ export async function POST(request: Request) {
         if (charge.refunded && paymentIntentId) {
           await markPurchaseRefunded(paymentIntentId)
         }
+        break
+      }
+      case 'charge.dispute.created': {
+        const dispute = event.data.object as Stripe.Dispute
+        const paymentIntentId = typeof dispute.payment_intent === 'string'
+          ? dispute.payment_intent
+          : dispute.payment_intent?.id
+        if (paymentIntentId) await markPurchaseDisputed(paymentIntentId)
+        break
+      }
+      case 'charge.dispute.closed': {
+        const dispute = event.data.object as Stripe.Dispute
+        const paymentIntentId = typeof dispute.payment_intent === 'string'
+          ? dispute.payment_intent
+          : dispute.payment_intent?.id
+        if (paymentIntentId && dispute.status === 'won') await markDisputeWon(paymentIntentId)
         break
       }
     }

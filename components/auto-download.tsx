@@ -1,3 +1,4 @@
+// components/auto-download.tsx
 'use client'
 
 import { useEffect, useRef } from 'react'
@@ -5,13 +6,16 @@ import { Download } from 'lucide-react'
 
 type AutoDownloadProps = {
   href: string
+  /** Only true on the first visit, so refreshing the page doesn't burn downloads. */
+  autoStart: boolean
+  note: string
 }
 
-export function AutoDownload({ href }: AutoDownloadProps) {
+export function AutoDownload({ href, autoStart, note }: AutoDownloadProps) {
   const hasStarted = useRef(false)
 
   useEffect(() => {
-    if (hasStarted.current) return
+    if (!autoStart || hasStarted.current) return
 
     const timeoutId = window.setTimeout(() => {
       hasStarted.current = true
@@ -25,7 +29,7 @@ export function AutoDownload({ href }: AutoDownloadProps) {
     }, 150)
 
     return () => window.clearTimeout(timeoutId)
-  }, [href])
+  }, [href, autoStart])
 
   return (
     <div className="download-action">
@@ -33,7 +37,9 @@ export function AutoDownload({ href }: AutoDownloadProps) {
         Download your PDF <Download aria-hidden="true" size={17} />
       </a>
       <p className="confirmation-note" role="status">
-        Your download should start automatically. If it doesn&apos;t, use the button above.
+        {autoStart
+          ? `Your download should start automatically. If it doesn't, use the button above. ${note}`
+          : note}
       </p>
     </div>
   )

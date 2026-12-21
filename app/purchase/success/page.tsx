@@ -1,7 +1,9 @@
+// app/purchase/success/page.tsx
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
 import { AutoDownload } from '@/components/auto-download'
+import { formatExpiry, getDownloadAccess, type DownloadAccess } from '@/lib/downloads'
 import { isStripeSessionId, verifyPaidPurchase } from '@/lib/purchases'
 
 export const dynamic = 'force-dynamic'
@@ -16,15 +18,23 @@ type SuccessPageProps = {
 
 export default async function PurchaseSuccessPage({ searchParams }: SuccessPageProps) {
   const { session_id: sessionId } = await searchParams
-  let isPaid = false
+  let access: DownloadAccess | null = null
 
   if (isStripeSessionId(sessionId)) {
     try {
-      isPaid = Boolean(await verifyPaidPurchase(sessionId))
+      const purchase = await verifyPaidPurchase(sessionId)
+      if (purchase) access = getDownloadAccess(purchase)
     } catch (error) {
       console.error('[payments] Could not verify return from checkout', error)
     }
   }
+
+  const supportEmail = process.env.SUPPORT_EMAIL
+  const supportLine = supportEmail ? (
+    <p className="confirmation-copy">
+      Need help? Email <a href={`mailto:${supportEmail}`}>{supportEmail}</a> with the email you paid with.
+    </p>
+  ) : null
 
   return (
     <main className="purchase-page confirmation-page">
@@ -37,21 +47,38 @@ export default async function PurchaseSuccessPage({ searchParams }: SuccessPageP
       </header>
 
       <section className="confirmation-card" aria-live="polite">
-        {isPaid ? (
+        {access && access.state !== 'available' ? (
+          <>
+            <p className="eyebrow">DOWNLOAD UNAVAILABLE</p>
+            <h1>
+              {access.state === 'expired' ? 'This download link has expired.' : 'All downloads for this purchase were used.'}
+            </h1>
+            <p className="confirmation-copy">
+              {access.state === 'expired'
+                ? `Access ended on ${formatExpiry(access.expiresAt)}.`
+                : 'Each purchase includes a limited number of downloads.'}
+            </p>
+            {supportLine}
+          </>
+        ) : access ? (
           <>
             <span className="confirmation-mark"><Check aria-hidden="true" size={25} /></span>
             <p className="eyebrow">PAYMENT CONFIRMED</p>
             <h1>Your next step is ready.</h1>
             <p className="confirmation-copy">
-              You&apos;re in. Your workbook is downloading now, and the steps below will help you turn it into something you can share with the world.
+              You&apos;re in. Save the workbook somewhere safe, then follow the steps below to turn it into something you can share with the world.
             </p>
-            <AutoDownload href={`/api/pdf-download?session_id=${encodeURIComponent(sessionId!)}`} />
+            <AutoDownload
+              href={`/api/pdf-download?session_id=${encodeURIComponent(sessionId!)}`}
+              autoStart={!access.hasDownloaded}
+              note={`This link works until ${formatExpiry(access.expiresAt)} with ${access.remaining} download${access.remaining === 1 ? '' : 's'} left.`}
+            />
 
             <section className="success-next-steps" aria-labelledby="next-steps-title">
               <div className="success-steps-heading">
                 <p className="eyebrow">YOUR FIRST FIVE MOVES</p>
                 <h2 id="next-steps-title">Open it. Fill it in. Make it yours.</h2>
-                <p>Follow the workbook at your own pace. You can come back to this page whenever you need the download again.</p>
+                <p>Follow the workbook at your own pace. Keep your downloaded copy: this page stops working when the link expires.</p>
               </div>
               <ol className="success-steps-list">
                 <li>
