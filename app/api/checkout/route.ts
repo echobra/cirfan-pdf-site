@@ -1,3 +1,4 @@
+// app/api/checkout/route.ts
 import { NextResponse } from 'next/server'
 import { PDF_PRODUCT } from '@/lib/products'
 import {
@@ -7,6 +8,7 @@ import {
   saveCheckoutSession,
 } from '@/lib/purchases'
 import { getStripe } from '@/lib/stripe'
+import { getPdfPrice } from '@/lib/stripe-price'
 
 
 export const runtime = 'nodejs'
@@ -30,7 +32,8 @@ export async function POST(request: Request) {
 
   try {
     const origin = new URL(request.url).origin
-    const purchase = await createOrGetPurchase(idempotencyKey)
+    const price = await getPdfPrice()
+    const purchase = await createOrGetPurchase(idempotencyKey, price)
 
     if (purchase.payment_status === 'refunded') {
       return NextResponse.json({ error: 'This purchase is no longer available.' }, { status: 409 })
@@ -82,19 +85,7 @@ export async function POST(request: Request) {
           purchase_id: purchase.id,
           product_id: PDF_PRODUCT.id,
         },
-        line_items: [
-          {
-            price_data: {
-              currency: PDF_PRODUCT.currency,
-              product_data: {
-                name: PDF_PRODUCT.name,
-                description: PDF_PRODUCT.description,
-              },
-              unit_amount: PDF_PRODUCT.priceInCents,
-            },
-            quantity: 1,
-          },
-        ],
+        line_items: [{ price: price.id, quantity: 1 }],
         success_url: `${origin}/purchase/success?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${origin}/purchase?cancelled=1`,
       },

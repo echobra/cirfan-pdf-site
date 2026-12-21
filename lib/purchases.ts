@@ -5,6 +5,7 @@ import type Stripe from 'stripe'
 import { getDownloadPolicy } from '@/lib/downloads'
 import { PDF_PRODUCT } from '@/lib/products'
 import { getStripe } from '@/lib/stripe'
+import type { PdfPrice } from '@/lib/stripe-price'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 
 export type PdfPurchase = {
@@ -41,13 +42,13 @@ function getPaymentIntentId(value: string | { id: string } | null | undefined) {
   return typeof value === 'string' ? value : value?.id ?? null
 }
 
-export async function createOrGetPurchase(idempotencyKey: string): Promise<PdfPurchase> {
+export async function createOrGetPurchase(idempotencyKey: string, price: PdfPrice): Promise<PdfPurchase> {
   const supabase = getSupabaseAdmin()
   const { error: insertError } = await supabase.from('pdf_purchases').insert({
     idempotency_key: idempotencyKey,
     product_id: PDF_PRODUCT.id,
-    amount_total: PDF_PRODUCT.priceInCents,
-    currency: PDF_PRODUCT.currency,
+    amount_total: price.unitAmount,
+    currency: price.currency,
   })
 
   if (insertError && insertError.code !== '23505') throw insertError
@@ -63,10 +64,16 @@ export async function createOrGetPurchase(idempotencyKey: string): Promise<PdfPu
 }
 
 export async function saveCheckoutSession(purchase: PdfPurchase, session: Stripe.Checkout.Session) {
+  if (typeof session.amount_total !== 'number' || session.amount_total <= 0 || !session.currency) {
+    throw new Error('Stripe session has no amount')
+  }
+  // Store exactly what Stripe will charge, so the paid check can't drift from it.
   const { data, error } = await getSupabaseAdmin()
     .from('pdf_purchases')
     .update({
       stripe_checkout_session_id: session.id,
+      amount_total: session.amount_total,
+      currency: session.currency,
       updated_at: new Date().toISOString(),
     })
     .eq('id', purchase.id)

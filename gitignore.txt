@@ -1,0 +1,10 @@
+# .gitignore
+node_modules/
+.next/
+out/
+.vercel/
+.env
+.env*.local
+*.tsbuildinfo
+# Paid product files live in private Supabase Storage, never in git
+*.pdf

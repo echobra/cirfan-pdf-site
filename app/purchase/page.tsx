@@ -5,10 +5,16 @@ import { ArrowLeft, Check, LockKeyhole, ShieldCheck } from 'lucide-react'
 import { PurchaseButton } from '@/components/purchase-button'
 import { getDownloadPolicy } from '@/lib/downloads'
 import { PDF_PRODUCT } from '@/lib/products'
+import { getPriceLabel } from '@/lib/stripe-price'
 
-export const metadata: Metadata = {
-  title: 'Get the PDF Business Kit | Cirfan',
-  description: 'Get Cirfan’s Build a PDF Business With AI workbook. One-time purchase, $49 USD.',
+export const revalidate = 300
+
+export async function generateMetadata(): Promise<Metadata> {
+  const priceLabel = await getPriceLabel()
+  return {
+    title: 'Get the PDF Business Kit | Cirfan',
+    description: `Get Cirfan’s Build a PDF Business With AI workbook. One-time purchase${priceLabel ? `, ${priceLabel}` : ''}.`,
+  }
 }
 
 type PurchasePageProps = {
@@ -25,6 +31,7 @@ const contents = [
 export default async function PurchasePage({ searchParams }: PurchasePageProps) {
   const { cancelled } = await searchParams
   const { windowDays, limit } = getDownloadPolicy()
+  const priceLabel = await getPriceLabel()
 
   return (
     <main className="purchase-page">
@@ -63,7 +70,7 @@ export default async function PurchasePage({ searchParams }: PurchasePageProps) 
             <div className="purchase-divider" />
             <div className="purchase-price-row">
               <span>One-time purchase</span>
-              <strong>$49 <small>USD</small></strong>
+              <strong>{priceLabel ?? 'Shown at checkout'}</strong>
             </div>
             {cancelled === '1' && (
               <p className="purchase-cancelled" role="status">

@@ -1,3 +1,4 @@
+// components/business-kit-landing.tsx
 import { ArrowDown, ArrowRight, Check, FileText, Layers3, Sparkles } from 'lucide-react'
 
 const chapters = [
@@ -14,7 +15,9 @@ const included = [
   'An honest launch checklist—with no income promises or fake shortcuts',
 ]
 
-export function BusinessKitLanding() {
+export function BusinessKitLanding({ priceLabel }: { priceLabel: string | null }) {
+  const withPrice = (label: string) => (priceLabel ? `${label} — ${priceLabel}` : label)
+
   return (
     <main>
       <header className="site-header">
@@ -32,7 +35,7 @@ export function BusinessKitLanding() {
           <p className="hero-lede">The fill-in-the-blanks kit to help you turn a skill you already have into a useful booklet—and get it ready to sell, with AI as your co-creator.</p>
           <div className="hero-actions">
             <a className="button-primary" href="/purchase">
-              Get your kit — $49 USD <ArrowRight aria-hidden="true" size={17} />
+              {withPrice('Get your kit')} <ArrowRight aria-hidden="true" size={17} />
             </a>
             <span className="micro-note">A practical guide. No get-rich-quick promises.</span>
           </div>
@@ -89,7 +92,7 @@ export function BusinessKitLanding() {
           <div className="included-left">
             <p className="eyebrow">INSIDE YOUR DOWNLOAD</p>
             <h2>Everything you need<br />to make a first draft.</h2>
-            <a className="text-link" href="/purchase">Get the kit — $49 USD <ArrowRight aria-hidden="true" size={16} /></a>
+            <a className="text-link" href="/purchase">{withPrice('Get the kit')} <ArrowRight aria-hidden="true" size={16} /></a>
           </div>
           <ul className="included-list">
             {included.map((item) => <li key={item}><Check aria-hidden="true" size={17} /> <span>{item}</span></li>)}
@@ -101,7 +104,7 @@ export function BusinessKitLanding() {
         <p className="eyebrow">YOUR FIRST STEP IS SMALL</p>
         <h2>You already know something<br />someone else wants to learn.</h2>
         <p>Give it a shape. Make it useful. Let this kit help you get started.</p>
-        <a className="button-primary" href="/purchase">Get your copy — $49 USD <ArrowRight aria-hidden="true" size={17} /></a>
+        <a className="button-primary" href="/purchase">{withPrice('Get your copy')} <ArrowRight aria-hidden="true" size={17} /></a>
         <span className="closing-disclaimer">No income is promised or implied. Your results depend on your skills, audience, and effort.</span>
       </section>
 
